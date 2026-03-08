@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clueless Reminder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Righteous&family=Noto+Sans+KR:wght@300;400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --font-ko:      'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --font-display: 'Righteous', sans-serif;
+  --font-label:   'Bebas Neue', sans-serif;
+  --Y: #F7E84E;
+  --R: #C8203C;
+  --K: #111111;
+  --W: #FEFCF0;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--font-ko); }
+
+body {
+  background: transparent;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 100vh;
+  padding: 12px;
+}
+
+/* ══ WIDGET ══ */
+.widget {
+  width: 100%;
+  max-width: 310px;
+  border: 2.5px solid var(--K);
+  box-shadow: 4px 4px 0 var(--K);
+  background: var(--W);
+  overflow: visible;
+}
+
+/* ══ HEADER ══ */
+.rem-header {
+  background: var(--Y);
+  border-bottom: 2.5px solid var(--K);
+  padding: 0 10px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+}
+.rem-header::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    repeating-linear-gradient(0deg, transparent, transparent 6px, rgba(200,32,60,0.11) 6px, rgba(200,32,60,0.11) 7px),
+    repeating-linear-gradient(90deg, transparent, transparent 6px, rgba(200,32,60,0.11) 6px, rgba(200,32,60,0.11) 7px);
+  pointer-events: none;
+}
+.header-title {
+  font-family: var(--font-display) !important;
+  font-size: 19px;
+  color: var(--K);
+  letter-spacing: 0.01em;
+  line-height: 1;
+  position: relative;
+}
+.header-slang {
+  font-family: var(--font-label) !important;
+  font-size: 9px;
+  color: var(--R);
+  letter-spacing: 0.22em;
+  white-space: nowrap;
+  background: rgba(200,32,60,0.08);
+  padding: 2px 7px;
+  border: 1px solid rgba(200,32,60,0.25);
+  transform: rotate(-1.5deg);
+  display: inline-block;
+  position: relative;
+}
+.add-btn {
+  font-family: var(--font-label) !important;
+  background: var(--K);
+  color: var(--Y);
+  border: none;
+  width: 22px; height: 22px;
+  font-size: 18px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.12s, transform 0.2s cubic-bezier(0.34,1.56,0.64,1);
+  flex-shrink: 0;
+  line-height: 1;
+}
+.add-btn:hover { background: var(--R); transform: rotate(90deg) scale(1.15); }
+
+/* ══ TOAST ══ */
+.toast {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--K);
+  color: var(--Y);
+  font-family: var(--font-label) !important;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  padding: 7px 16px;
+  border: 2px solid var(--Y);
+  box-shadow: 3px 3px 0 var(--Y);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+  z-index: 999;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+
+.filter-bar {
+  display: flex;
+  border-bottom: 2px solid var(--K);
+  background: var(--K);
+}
+.filter-tab {
+  font-family: var(--font-label) !important;
+  font-size: 9.5px;
+  color: rgba(247,232,78,0.5);
+  letter-spacing: 0.1em;
+  padding: 5px 0 4px;
+  flex: 1;
+  text-align: center;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  transition: color 0.15s, background 0.15s;
+  border-right: 1px solid rgba(247,232,78,0.12);
+  position: relative;
+}
+.filter-tab:last-child { border-right: none; }
+.filter-tab:hover      { color: var(--Y); }
+.filter-tab.active     { color: var(--K); background: var(--Y); }
+.filter-tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 20%; right: 20%;
+  height: 2px;
+  background: var(--R);
+  animation: tabLineIn 0.2s ease;
+}
+@keyframes tabLineIn {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+/* ══ BODY ══ */
+.rem-body { padding: 10px 8px; }
+
+.today-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 0 2px;
+}
+.today-date {
+  font-family: var(--font-display) !important;
+  font-size: 11px;
+  color: var(--R);
+  letter-spacing: 0.04em;
+}
+.today-line {
+  flex: 1;
+  height: 1.5px;
+  background: repeating-linear-gradient(90deg, var(--R) 0, var(--R) 4px, transparent 4px, transparent 8px);
+  opacity: 0.35;
+}
+
+/* ══ REMINDER LIST ══ */
+.rem-list { display: flex; flex-direction: column; gap: 4px; }
+
+.rem-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 8px 7px 14px;
+  border: 1.5px solid rgba(17,17,17,0.1);
+  background: var(--W);
+  transition: border-color 0.15s, background 0.15s, transform 0.15s, box-shadow 0.15s, opacity 0.2s;
+  position: relative;
+  cursor: grab;
+}
+.rem-item::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 4px;
+  background: var(--item-color, var(--R));
+  transition: width 0.15s;
+}
+.rem-item:hover           { border-color: var(--K); background: rgba(247,232,78,0.2); }
+.rem-item:hover::before   { width: 6px; }
+.rem-item.done-item       { opacity: 0.38; }
+.rem-item.done-item:hover { opacity: 0.6; }
+.rem-item.dragging {
+  opacity: 0.5;
+  transform: scale(0.97) rotate(-1deg);
+  border-color: var(--R) !important;
+  box-shadow: 3px 3px 0 var(--K);
+  cursor: grabbing;
+  z-index: 10;
+}
+.rem-item.drag-over {
+  border-color: var(--Y) !important;
+  background: rgba(247,232,78,0.35) !important;
+  transform: translateY(-3px);
+}
+
+/* 드래그 핸들 */
+.drag-handle {
+  position: absolute;
+  left: 5px; top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 0.15s;
+  cursor: grab;
+  pointer-events: none;
+}
+.rem-item:hover .drag-handle { opacity: 1; pointer-events: auto; }
+.drag-handle span {
+  display: block;
+  width: 3px; height: 1.5px;
+  background: rgba(17,17,17,0.3);
+  border-radius: 1px;
+}
+
+/* 아이템 애니메이션 */
+@keyframes slideInBounce {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes deleteFade {
+  from { opacity: 1; max-height: 60px; }
+  to   { opacity: 0; max-height: 0; padding-top: 0; padding-bottom: 0; margin-bottom: 0; }
+}
+.rem-item.entering { animation: slideInBounce 0.18s ease; }
+.rem-item.removing { animation: deleteFade 0.24s ease forwards; overflow: hidden; pointer-events: none; }
+
+/* 체크박스 */
+.rem-check {
+  width: 14px; height: 14px;
+  border: 2px solid var(--K);
+  flex-shrink: 0;
+  margin-top: 2px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.15s, border-color 0.15s;
+}
+.rem-check:hover          { border-color: var(--R); }
+.rem-check.checked        { background: var(--K); }
+.rem-check.checked::after {
+  content: '';
+  width: 6px; height: 3.5px;
+  border-left: 1.5px solid var(--Y);
+  border-bottom: 1.5px solid var(--Y);
+  transform: rotate(-45deg) translate(1px, -1px);
+  display: block;
+}
+
+/* 내용 */
+.rem-content { flex: 1; min-width: 0; }
+.rem-text {
+  font-family: var(--font-ko) !important;
+  font-weight: 300 !important;
+  font-size: 11.5px;
+  color: var(--K);
+  line-height: 1.45;
+  word-break: break-all;
+}
+.rem-text.done { text-decoration: line-through; }
+
+.rem-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+  flex-wrap: wrap;
+}
+.rem-due {
+  font-family: var(--font-label) !important;
+  font-size: 8.5px;
+  color: rgba(17,17,17,0.45);
+  letter-spacing: 0.06em;
+}
+.rem-due.overdue { color: var(--R); font-weight: 700; }
+.rem-tag {
+  font-family: var(--font-label) !important;
+  font-size: 8.5px;
+  color: var(--K);
+  letter-spacing: 0.08em;
+  background: var(--Y);
+  border: 1px solid var(--K);
+  padding: 1px 6px;
+}
+
+/* 편집·삭제 버튼 */
+.rem-edit {
+  background: none; border: none;
+  font-size: 12px; color: rgba(17,17,17,0.2);
+  cursor: pointer; padding: 0 2px; line-height: 1;
+  transition: color 0.12s;
+  flex-shrink: 0;
+}
+.rem-edit:hover { color: var(--K); }
+
+.rem-del {
+  background: none; border: none;
+  font-size: 11px; color: rgba(17,17,17,0.18);
+  cursor: pointer; padding: 0 1px; line-height: 1;
+  transition: color 0.12s;
+  flex-shrink: 0;
+}
+.rem-del:hover { color: var(--R); }
+
+/* 빈 상태 */
+.empty-state {
+  text-align: center;
+  padding: 22px 0 16px;
+  animation: emptyFadeIn 0.4s ease;
+}
+@keyframes emptyFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.empty-star {
+  font-size: 26px;
+  color: var(--Y);
+  display: block;
+  margin-bottom: 7px;
+  -webkit-text-stroke: 1.5px var(--K);
+}
+.empty-text {
+  font-family: var(--font-label) !important;
+  font-size: 11px;
+  color: rgba(17,17,17,0.3);
+  letter-spacing: 0.14em;
+}
+
+/* ══ FOOTER ══ */
+.rem-footer {
+  border-top: 2px solid var(--K);
+  background: var(--K);
+  padding: 5px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.tagline {
+  font-family: var(--font-label) !important;
+  font-size: 9px;
+  color: rgba(247,232,78,0.55);
+  letter-spacing: 0.14em;
+}
+.clear-done-btn {
+  font-family: var(--font-label) !important;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  background: transparent;
+  border: 1px solid rgba(247,232,78,0.35);
+  color: rgba(247,232,78,0.55);
+  padding: 2px 7px;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+.clear-done-btn:hover { background: var(--R); color: var(--Y); border-color: var(--R); }
+
+/* ══ MODAL ══ */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(17,17,17,0.52);
+  z-index: 500;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(3px);
+}
+.modal-overlay.show { display: flex; }
+
+.modal {
+  background: var(--W);
+  border: 2.5px solid var(--K);
+  box-shadow: 5px 5px 0 var(--K);
+  width: 272px;
+  max-width: 92vw;
+  animation: popIn 0.25s cubic-bezier(0.34,1.56,0.64,1);
+  overflow: hidden;
+}
+@keyframes popIn {
+  from { transform: scale(0.95); opacity: 0; }
+  to   { transform: scale(1);    opacity: 1; }
+}
+
+.modal-header {
+  background: var(--Y);
+  border-bottom: 2.5px solid var(--K);
+  padding: 11px 12px 10px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+}
+.modal-header::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    repeating-linear-gradient(0deg, transparent, transparent 5px, rgba(200,32,60,0.1) 5px, rgba(200,32,60,0.1) 6px),
+    repeating-linear-gradient(90deg, transparent, transparent 5px, rgba(200,32,60,0.1) 5px, rgba(200,32,60,0.1) 6px);
+  pointer-events: none;
+}
+.modal-title {
+  font-family: var(--font-display) !important;
+  font-size: 22px;
+  color: var(--K);
+  line-height: 1;
+  position: relative;
+}
+.modal-sub {
+  font-family: var(--font-ko) !important;
+  font-weight: 300 !important;
+  font-size: 9.5px;
+  color: var(--R);
+  margin-top: 2px;
+  position: relative;
+}
+.modal-close {
+  font-family: var(--font-label) !important;
+  background: var(--K);
+  border: none;
+  color: var(--Y);
+  width: 24px; height: 24px;
+  font-size: 13px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.12s;
+  flex-shrink: 0;
+  position: relative;
+}
+.modal-close:hover { background: var(--R); }
+
+.modal-body { padding: 13px 13px 15px; }
+
+.field-label {
+  font-family: var(--font-label) !important;
+  font-size: 9px;
+  color: var(--R);
+  letter-spacing: 0.18em;
+  margin-bottom: 3px;
+}
+.field-input,
+.field-select {
+  font-family: var(--font-ko) !important;
+  font-weight: 300 !important;
+  width: 100%;
+  border: none;
+  border-bottom: 2px solid var(--K);
+  padding: 6px 2px;
+  font-size: 12px;
+  color: var(--K);
+  background: transparent;
+  outline: none;
+  margin-bottom: 12px;
+  border-radius: 0;
+  transition: border-color 0.15s;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.field-input:focus,
+.field-select:focus { border-bottom-color: var(--R); }
+.field-input::placeholder {
+  font-family: var(--font-ko) !important;
+  font-weight: 300 !important;
+  color: rgba(17,17,17,0.28);
+  font-style: italic;
+}
+
+.field-row       { display: flex; gap: 10px; }
+.field-row > div { flex: 1; }
+
+.modal-save {
+  font-family: var(--font-label) !important;
+  width: 100%;
+  background: var(--Y);
+  color: var(--K);
+  border: 2px solid var(--K);
+  padding: 9px;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.15s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.12s;
+  box-shadow: 3px 3px 0 var(--K);
+}
+.modal-save:hover  { background: var(--R); color: var(--Y); transform: translate(-1px,-1px); box-shadow: 4px 4px 0 var(--K); }
+.modal-save:active { transform: translate(1px,1px); box-shadow: 1px 1px 0 var(--K); }
+</style>
+</head>
+<body>
+
+<div class="widget" id="widget">
+
+  <!-- HEADER -->
+  <div class="rem-header">
+    <span class="header-title">REMINDER</span>
+    <span class="header-slang" id="headerSlang">✦ WHATEVER ✦</span>
+    <button class="add-btn" id="addBtn" title="리마인더 추가">+</button>
+  </div>
+
+  <!-- FILTER TABS -->
+  <div class="filter-bar">
+    <button class="filter-tab active" data-filter="all">ALL</button>
+    <button class="filter-tab" data-filter="pending">PENDING</button>
+    <button class="filter-tab" data-filter="done">DONE</button>
+  </div>
+
+  <!-- BODY -->
+  <div class="rem-body">
+    <div class="today-badge">
+      <span class="today-date" id="todayDate"></span>
+      <div class="today-line"></div>
+    </div>
+    <div class="rem-list" id="remList"></div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="rem-footer">
+    <span class="tagline">LIKE, TOTALLY ON TOP OF IT.</span>
+    <button class="clear-done-btn" id="clearDoneBtn">CLEAR DONE</button>
+  </div>
+
+</div><!-- /widget -->
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="modalTitle">NEW REMINDER</div>
+        <div class="modal-sub"   id="modalSub">오늘 뭐 해야 하는데, bestie?</div>
+      </div>
+      <button class="modal-close" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="field-label">리마인더 내용</div>
+      <input type="text" class="field-input" id="remInput"
+             placeholder="할 일을 적어봐, like whatever..." maxlength="80">
+
+      <div class="field-row">
+        <div>
+          <div class="field-label">마감일</div>
+          <input type="date" class="field-input" id="remDue">
+        </div>
+        <div>
+          <div class="field-label">카테고리</div>
+          <select class="field-select" id="remTag">
+            <option value="">없음</option>
+            <option value="SHOPPING">🛍 SHOPPING</option>
+            <option value="BOYS">💅 BOYS</option>
+            <option value="OUTFIT">👗 OUTFIT</option>
+            <option value="SCHOOL">📚 SCHOOL</option>
+            <option value="WORK">💼 WORK</option>
+            <option value="SOCIAL">🎀 SOCIAL</option>
+            <option value="SELF-CARE">✨ SELF-CARE</option>
+            <option value="WHATEVER">🙄 WHATEVER</option>
+            <option value="AS IF!">💋 AS IF!</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="modal-save" id="saveBtn">★ 추가하기 ★</button>
+
+    </div>
+  </div>
+</div><!-- /modal -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+  /* ── 상수 ── */
+  const MONTHS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  const DAYS   = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+  const EMPTY_MSGS = {
+    all:     { star: '★', text: 'NO REMINDERS? AS IF!'  },
+    pending: { star: '✓', text: 'ALL CAUGHT UP, QUEEN!' },
+    done:    { star: '…', text: 'GET IT TOGETHER, GIRL!' },
+  };
+
+  /* ── 상태 ── */
+  const today = new Date();
+  let reminders     = [];
+  let currentFilter = 'all';
+  let editingId     = null;
+
+  try { reminders = JSON.parse(localStorage.getItem('clueless_rem_v3') || '[]'); } catch(e) {}
+
+  /* ── 유틸 ── */
+  const uid     = () => Math.random().toString(36).slice(2,9);
+  const save    = () => { try { localStorage.setItem('clueless_rem_v3', JSON.stringify(reminders)); } catch(e) {} };
+  const escHtml = s  => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+  function todayKey() {
+    const t = new Date();
+    return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
+  }
+
+  function isDueOverdue(r) {
+    return !!(r.due && !r.done && r.due < todayKey());
+  }
+
+  function formatDue(due) {
+    const [, m, d] = due.split('-');
+    if (due === todayKey()) return 'TODAY';
+    const tom = new Date(today);
+    tom.setDate(today.getDate() + 1);
+    const tomKey = `${tom.getFullYear()}-${String(tom.getMonth()+1).padStart(2,'0')}-${String(tom.getDate()).padStart(2,'0')}`;
+    if (due === tomKey) return 'TOMORROW';
+    return `${MONTHS[parseInt(m)-1]} ${parseInt(d)}`;
+  }
+
+  /* ── 요일별 슬랭 ── */
+  const DAY_SLANGS = [
+    '✦ UGH, SUNDAY ✦',
+    '✦ UGH, MONDAY ✦',
+    '✦ AS IF, TUESDAY ✦',
+    '✦ WHATEVER, WED ✦',
+    '✦ AS IF! THURSDAY ✦',
+    '✦ FINALLY, FRIDAY ✦',
+    '✦ SO FETCH, SAT ✦',
+  ];
+  document.getElementById('headerSlang').textContent = DAY_SLANGS[today.getDay()];
+
+  /* ── 토스트 ── */
+  const DONE_MSGS   = ['TOTALLY DONE! ★', 'AS IF IT WAS HARD!', 'LIKE, OBVIOUSLY ✓', 'SO FETCH! DONE ★', 'DUH, NAILED IT!'];
+  const UNDONE_MSGS = ['UGH, REALLY? ★', 'WHATEVER... ✕', 'AS IF YOU TRIED'];
+  let toastTimer;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    clearTimeout(toastTimer);
+    el.textContent = msg;
+    el.classList.add('show');
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+  }
+
+
+  document.getElementById('todayDate').textContent =
+    `${DAYS[today.getDay()]}, ${MONTHS[today.getMonth()]} ${today.getDate()}, ${today.getFullYear()}`;
+
+  /* ── RENDER ── */
+  function render() {
+    const list = document.getElementById('remList');
+    let filtered = [...reminders];
+    if      (currentFilter === 'pending') filtered = filtered.filter(r => !r.done);
+    else if (currentFilter === 'done')    filtered = filtered.filter(r => r.done);
+
+    filtered.sort((a,b) => {
+      if (a.done !== b.done) return a.done - b.done;
+      return (a.order ?? 0) - (b.order ?? 0);
+    });
+
+    if (!filtered.length) {
+      const msg = EMPTY_MSGS[currentFilter] || EMPTY_MSGS.all;
+      list.innerHTML = `
+        <div class="empty-state">
+          <span class="empty-star">${msg.star}</span>
+          <div class="empty-text">${msg.text}</div>
+        </div>`;
+      return;
+    }
+
+    list.innerHTML = filtered.map(r => `
+      <div class="rem-item ${r.done ? 'done-item' : ''} entering"
+           style="--item-color:${r.color || '#C8203C'}"
+           draggable="true"
+           data-id="${r.id}">
+        <div class="drag-handle">
+          <span></span><span></span><span></span>
+        </div>
+        <div class="rem-check ${r.done ? 'checked' : ''}" data-id="${r.id}"></div>
+        <div class="rem-content">
+          <div class="rem-text ${r.done ? 'done' : ''}">${escHtml(r.text)}</div>
+          <div class="rem-meta">
+            ${r.tag ? `<span class="rem-tag">${r.tag}</span>` : ''}
+            ${r.due ? `<span class="rem-due ${isDueOverdue(r) ? 'overdue' : ''}">⚑ ${formatDue(r.due)}</span>` : ''}
+          </div>
+        </div>
+        <button class="rem-edit" data-id="${r.id}">✎</button>
+        <button class="rem-del"  data-id="${r.id}">✕</button>
+      </div>`).join('');
+
+    // 체크
+    list.querySelectorAll('.rem-check').forEach(el => {
+      el.addEventListener('click', () => {
+        const item = reminders.find(r => r.id === el.dataset.id);
+        if (!item) return;
+        item.done = !item.done;
+        const msgs = item.done ? DONE_MSGS : UNDONE_MSGS;
+        showToast(msgs[Math.floor(Math.random() * msgs.length)]);
+        save(); render();
+      });
+    });
+
+    // 편집
+    list.querySelectorAll('.rem-edit').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const item = reminders.find(r => r.id === btn.dataset.id);
+        if (item) openModal(item);
+      });
+    });
+
+    // 삭제
+    list.querySelectorAll('.rem-del').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id   = btn.dataset.id;
+        const node = list.querySelector(`.rem-item[data-id="${id}"]`);
+        if (node) {
+          node.classList.add('removing');
+          node.addEventListener('animationend', () => {
+            reminders = reminders.filter(r => r.id !== id);
+            save(); render();
+          }, { once: true });
+        }
+      });
+    });
+
+    initDrag(list);
+  }
+
+  /* ── DRAG & DROP ── */
+  function initDrag(list) {
+    let dragId = null, overEl = null;
+
+    list.querySelectorAll('.rem-item').forEach(item => {
+      item.addEventListener('dragstart', e => {
+        dragId = item.dataset.id;
+        item.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      item.addEventListener('dragend', () => {
+        item.classList.remove('dragging');
+        if (overEl) overEl.classList.remove('drag-over');
+        if (dragId && overEl && overEl.dataset.id !== dragId) reorder(dragId, overEl.dataset.id);
+        dragId = null; overEl = null;
+      });
+      item.addEventListener('dragover', e => {
+        e.preventDefault();
+        if (item.dataset.id === dragId) return;
+        if (overEl && overEl !== item) overEl.classList.remove('drag-over');
+        item.classList.add('drag-over');
+        overEl = item;
+      });
+      item.addEventListener('dragleave', () => {
+        item.classList.remove('drag-over');
+      });
+    });
+  }
+
+  function reorder(fromId, toId) {
+    const fromIdx = reminders.findIndex(r => r.id === fromId);
+    const toIdx   = reminders.findIndex(r => r.id === toId);
+    if (fromIdx < 0 || toIdx < 0) return;
+    const [moved] = reminders.splice(fromIdx, 1);
+    reminders.splice(toIdx, 0, moved);
+    reminders.forEach((r,i) => r.order = i);
+    save(); render();
+  }
+
+  /* ── FILTER TABS ── */
+  document.querySelectorAll('.filter-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      currentFilter = tab.dataset.filter;
+      render();
+    });
+  });
+
+  /* ── 카테고리 → 컬러 매핑 ── */
+  const TAG_COLORS = {
+    'SHOPPING':  '#F7A535',
+    'BOYS':      '#FF6B9D',
+    'OUTFIT':    '#9B5DE5',
+    'SCHOOL':    '#2D6BE4',
+    'WORK':      '#111111',
+    'SOCIAL':    '#3DA35D',
+    'SELF-CARE': '#F7A535',
+    'WHATEVER':  '#888888',
+    'AS IF!':    '#C8203C',
+    '':          '#C8203C',
+  };
+  const colorFor = tag => TAG_COLORS[tag] || '#C8203C';
+
+  /* ── CLEAR DONE ── */
+  document.getElementById('clearDoneBtn').addEventListener('click', () => {
+    if (!reminders.some(r => r.done)) return;
+    reminders = reminders.filter(r => !r.done);
+    save(); render();
+  });
+
+  /* ── MODAL ── */
+  const overlay = document.getElementById('modalOverlay');
+
+  function openModal(item) {
+    editingId = item ? item.id : null;
+    const isEdit = !!item;
+
+    document.getElementById('modalTitle').textContent = isEdit ? 'EDIT REMINDER'           : 'NEW REMINDER';
+    document.getElementById('modalSub').textContent   = isEdit ? '고쳐봐, bestie!'          : '오늘 뭐 해야 하는데, bestie?';
+    document.getElementById('saveBtn').textContent    = isEdit ? '★ 저장하기 ★'            : '★ 추가하기 ★';
+    document.getElementById('remInput').value         = item   ? item.text                  : '';
+    document.getElementById('remDue').value           = item   ? (item.due || '')           : '';
+    document.getElementById('remTag').value           = item   ? (item.tag || '')           : '';
+
+    overlay.classList.add('show');
+    setTimeout(() => document.getElementById('remInput').focus(), 160);
+  }
+
+  document.getElementById('addBtn').addEventListener('click', () => openModal(null));
+  document.getElementById('modalClose').addEventListener('click', () => overlay.classList.remove('show'));
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.remove('show'); });
+
+  document.getElementById('saveBtn').addEventListener('click', () => {
+    const text = document.getElementById('remInput').value.trim();
+    const due  = document.getElementById('remDue').value  || '';
+    const tag  = document.getElementById('remTag').value  || '';
+
+    if (!text) {
+      document.getElementById('remInput').style.borderBottomColor = 'var(--R)';
+      document.getElementById('remInput').focus();
+      return;
+    }
+
+    if (editingId) {
+      const item = reminders.find(r => r.id === editingId);
+      if (item) { item.text = text; item.due = due; item.tag = tag; item.color = colorFor(tag); }
+    } else {
+      reminders.push({
+        id:    uid(),
+        text,  due,  tag,
+        color: colorFor(tag),
+        done:  false,
+        order: reminders.length,
+      });
+    }
+
+    save();
+    overlay.classList.remove('show');
+    render();
+  });
+
+  document.getElementById('remInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('saveBtn').click();
+  });
+  document.getElementById('remInput').addEventListener('input', e => {
+    e.target.style.borderBottomColor = '';
+  });
+
+  render();
+</script>
+</body>
+</html>
